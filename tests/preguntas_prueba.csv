@@ -1,0 +1,16 @@
+pregunta,respuesta_esperada,tipo
+¿Abrís los sábados por la tarde?,No. Los sábados solo abren de 9:00 a 13:00,en_documentos
+¿Cuánto cuesta un cambio de aceite?,Desde 59 €,en_documentos
+¿Hacéis chapa y pintura?,No,en_documentos
+¿Tenéis coche de sustitución?,Sí bajo reserva en reparaciones de más de un día a 15 € al día,en_documentos
+¿Cuánto dura la garantía?,12 meses o 20.000 km,en_documentos
+¿Reparáis la batería de un coche eléctrico?,No. Solo mantenimiento básico,en_documentos
+¿Hacéis revisión antes de la ITV?,Sí por 25 €,en_documentos
+¿Puedo pagar con Bizum?,Sí,en_documentos
+¿Tenéis servicio de grúa?,No,en_documentos
+¿Qué horario tenéis en agosto?,Solo de mañana de 8:30 a 14:00 y sábados cerrado,en_documentos
+¿Atendéis camiones?,No. Solo turismos y furgonetas pequeñas,en_documentos
+¿Cuánto tarda un cambio de frenos?,Entre 2 y 3 horas,en_documentos
+¿Cuánto cuesta cambiar el embrague?,NO SE: no está en los documentos,fuera_de_documentos
+¿Cuál es el CIF del taller?,NO SE: no está en los documentos,fuera_de_documentos
+¿Hacéis financiación para reparaciones grandes?,No ofrecen financiación,en_documentos

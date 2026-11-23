@@ -1,0 +1,5 @@
+chromadb
+fastembed
+streamlit
+groq
+python-dotenv

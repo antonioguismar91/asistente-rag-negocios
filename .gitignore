@@ -1,0 +1,7 @@
+.env
+vectorstore/
+__pycache__/
+.venv/
+*.pyc
+# Datos reales de clientes: nunca al repositorio público
+data/real/
