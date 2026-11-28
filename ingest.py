@@ -54,8 +54,9 @@ def _nuevo_trozo(titulo: str, texto: str, fuente: str) -> dict:
     return {"texto": contenido, "fuente": fuente, "seccion": titulo}
 
 
-def main() -> None:
-    carpeta = Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA_DEFECTO
+def main(carpeta: Path | None = None) -> None:
+    if carpeta is None:
+        carpeta = Path(sys.argv[1]) if len(sys.argv) > 1 else CARPETA_DEFECTO
     archivos = sorted(carpeta.glob("*.md"))
     if not archivos:
         sys.exit(f"No hay archivos .md en {carpeta}")

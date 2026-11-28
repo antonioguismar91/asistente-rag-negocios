@@ -19,6 +19,8 @@ pip install -r requirements.txt
 copy .env.example .env        # Mac/Linux: cp .env.example .env  -> y pon tu GROQ_API_KEY
 python ingest.py              # trocea y guarda los documentos
 python ask.py "¿Abrís los sábados por la tarde?"
+streamlit run app.py          # interfaz web
+python evaluar.py             # evaluación con las preguntas de prueba
 ```
 
 ## Estructura
@@ -31,6 +33,8 @@ python ask.py "¿Abrís los sábados por la tarde?"
 | `rag.py` | Une búsqueda y LLM, con las reglas del asistente |
 | `config.py` | Nombre del negocio, mensaje de "no lo sé", modelo |
 | `ask.py` | Pregunta al asistente desde la terminal |
+| `app.py` | Interfaz web con Streamlit |
+| `evaluar.py` | Mide el acierto del asistente con las preguntas de prueba |
 | `tests/preguntas_prueba.csv` | Preguntas para medir el acierto |
 
 ## Usarlo con otro negocio
@@ -47,5 +51,9 @@ Elige uno y cámbialo en `MODELO` dentro de `config.py`. Con modelos que no son 
 ## Estado
 - [x] Documentos de ejemplo y base vectorial
 - [x] Respuestas con LLM (Groq) y rechazo cuando no hay información
-- [ ] Interfaz con Streamlit
-- [ ] Evaluación con `tests/preguntas_prueba.csv`
+- [x] Interfaz con Streamlit
+- [x] Evaluación con `tests/preguntas_prueba.csv` (resultados abajo)
+- [ ] Despliegue público
+
+## Evaluación
+_(Se rellena con los resultados de `python evaluar.py`.)_
