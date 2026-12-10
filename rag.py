@@ -70,4 +70,5 @@ def responder(pregunta: str, k: int = config.TROZOS_A_USAR) -> dict:
         "fuentes": [] if sin_info else sorted({meta["fuente"] for _, meta, _ in trozos}),
         "sin_info": sin_info,
         "recuperados": [meta["fuente"] for _, meta, _ in trozos],  # en orden de parecido
+        "secciones": [meta["seccion"] for _, meta, _ in trozos],
     }

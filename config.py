@@ -17,4 +17,4 @@ MODELO = "openai/gpt-oss-120b"
 # Solo para modelos de razonamiento (familia gpt-oss): "low", "medium" o "high".
 # Con otros modelos (por ejemplo Llama) pon None.
 RAZONAMIENTO = "low"
-TROZOS_A_USAR = 3  # cuántos fragmentos se pasan al modelo como contexto
+TROZOS_A_USAR = 5  # cuántos fragmentos se pasan al modelo como contexto

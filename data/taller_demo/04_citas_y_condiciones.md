@@ -13,4 +13,4 @@ Disponible bajo reserva en reparaciones que duren más de un día. Tiene un cost
 Las reparaciones tienen una garantía de 12 meses o 20.000 kilómetros, lo que ocurra antes. Las piezas se rigen además por la garantía del fabricante.
 
 ## Formas de pago
-Aceptamos efectivo, tarjeta y Bizum. No ofrecemos financiación.
+Aceptamos efectivo, tarjeta y Bizum. El pago se realiza al recoger el vehículo. No ofrecemos financiación ni pago a plazos.

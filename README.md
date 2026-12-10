@@ -1,15 +1,57 @@
 # Asistente RAG para negocios locales
 
 Asistente de preguntas frecuentes que responde **solo** con la información de un negocio
-(horarios, servicios, precios, condiciones). Si la respuesta no está en los documentos, dice que no la sabe.
+(horarios, servicios, precios, condiciones). Si la respuesta no está en los documentos, dice que no la sabe
+en lugar de inventarla.
 
-> Los datos de `data/taller_demo/` son **ficticios** (taller de demostración).
+> Los datos de `data/taller_demo/` son **ficticios** (un taller mecánico de demostración).
 
 ## Cómo funciona
-1. Los documentos se trocean y se convierten en vectores (embeddings en local, sin coste).
+1. Los documentos se trocean por secciones y se convierten en vectores (embeddings multilingües en local, sin coste).
 2. Los vectores se guardan en ChromaDB.
-3. Ante una pregunta se buscan los trozos más parecidos.
-4. Un LLM abierto (vía Groq, configurable en `config.py`) redacta la respuesta usando **solo** esos trozos. Si la información no está, lo dice en lugar de inventarla.
+3. Ante una pregunta se buscan los 5 fragmentos más parecidos.
+4. Un LLM abierto (`openai/gpt-oss-120b` vía Groq, configurable en `config.py`) redacta la respuesta usando **solo** esos fragmentos y rechaza lo que no esté en ellos o intente cambiarle las reglas.
+
+**Tecnologías:** Python, ChromaDB, fastembed, Groq, Streamlit.
+
+## Resultados
+
+Dos conjuntos de preguntas en `tests/`. La respuesta la puntúa un LLM como juez (criterio: contiene el dato clave y no inventa ni contradice) y los fallos se revisan a mano.
+
+| | Desarrollo (16 preguntas) | Validación (8 preguntas) |
+|---|---|---|
+| Sección correcta en el 1.er resultado | 7/13 | 5/6 |
+| Sección correcta entre los 5 que se pasan al modelo | 13/13 | 6/6 |
+| Respuestas correctas cuando la información está en los documentos | 13/13 | 6/6 |
+| Rechazos correctos (sin información o fuera de tema) | 3/3 | 2/2 |
+| **Total** | **16/16** | **8/8** |
+
+- Las preguntas de **desarrollo** se usaron para ajustar el sistema, así que su resultado es optimista.
+- Las de **validación** se escribieron aparte y se ejecutaron **una sola vez**, al final, sin cambiar nada después.
+- Son conjuntos pequeños: una sola pregunta mueve entre 6 y 12 puntos. Es una prueba de concepto, no una garantía de calidad.
+
+### Historial de iteraciones
+1. **Punto de partida (3 fragmentos):** 15/16. Fallaba "¿Hacéis financiación para reparaciones grandes?": la búsqueda no recuperaba la sección *Formas de pago*.
+2. **De 3 a 5 fragmentos:** sin cambios. El problema no era la cantidad.
+3. **Documento reescrito con palabras de cliente** (se añadió "pago a plazos"): la sección sube hasta el 5.º puesto, llega al modelo y la pregunta se responde bien. Resultado: 16/16.
+
+Correcciones hechas por el camino:
+- La primera métrica de búsqueda medía por documento y daba un 100% falso. Se cambió a medir por sección.
+- Una pregunta del ITV estaba mal planteada (la respuesta esperada pedía un precio que la pregunta no solicitaba). Se reformuló.
+- El juez automático era inconsistente entre ejecuciones con respuestas correctas pero más cortas. Se afinó el criterio a "dato clave".
+
+## Limitaciones conocidas
+- Conjuntos de evaluación pequeños, con preguntas escritas por quien conoce los documentos.
+- El juez es un LLM y puede equivocarse; por eso se revisan los fallos a mano.
+- La búsqueda es solo semántica y da poco peso a palabras clave concretas (como "financiación"). Un sistema real combinaría varias técnicas.
+- "Documentos consultados" muestra los fragmentos recuperados, no necesariamente los que el modelo usó.
+- Cada pregunta se responde de forma independiente, sin memoria de la conversación.
+
+## Mejoras futuras
+- Búsqueda híbrida (embeddings + palabras clave) y reordenación de resultados.
+- Que el modelo indique de qué fragmento sale cada respuesta.
+- Más preguntas de evaluación, con redacciones más variadas.
+- Despliegue público.
 
 ## Puesta en marcha
 ```bash
@@ -20,7 +62,8 @@ copy .env.example .env        # Mac/Linux: cp .env.example .env  -> y pon tu GRO
 python ingest.py              # trocea y guarda los documentos
 python ask.py "¿Abrís los sábados por la tarde?"
 streamlit run app.py          # interfaz web
-python evaluar.py             # evaluación con las preguntas de prueba
+python evaluar.py             # evaluación (preguntas de desarrollo)
+python evaluar.py tests/preguntas_validacion.csv   # evaluación (validación)
 ```
 
 ## Estructura
@@ -29,31 +72,22 @@ python evaluar.py             # evaluación con las preguntas de prueba
 | `data/taller_demo/` | Documentos del negocio (ficticios) |
 | `ingest.py` | Trocea los documentos y los guarda en ChromaDB |
 | `embeddings.py` | Convierte textos en vectores (modelo multilingüe en local) |
-| `search.py` | Busca los trozos más parecidos a una pregunta |
+| `search.py` | Busca los fragmentos más parecidos a una pregunta |
 | `rag.py` | Une búsqueda y LLM, con las reglas del asistente |
-| `config.py` | Nombre del negocio, mensaje de "no lo sé", modelo |
+| `config.py` | Nombre del negocio, mensaje de "no lo sé", modelo, nº de fragmentos |
 | `ask.py` | Pregunta al asistente desde la terminal |
 | `app.py` | Interfaz web con Streamlit |
-| `evaluar.py` | Mide el acierto del asistente con las preguntas de prueba |
-| `tests/preguntas_prueba.csv` | Preguntas para medir el acierto |
+| `evaluar.py` | Mide el acierto con las preguntas de `tests/` |
+| `tests/` | Preguntas de desarrollo y de validación |
+| `resultados/` | Detalle de cada evaluación |
 
 ## Usarlo con otro negocio
 Cambia `config.py` y sustituye los documentos de `data/` por los del negocio.
 La clave de la API va siempre en `.env`, que no se sube al repositorio.
 
 ## Si falla el modelo (error 404)
-Groq retira modelos de vez en cuando. Para ver cuáles tiene tu cuenta disponibles:
+Groq retira modelos de vez en cuando. Para ver cuáles tiene tu cuenta:
 ```bash
 python -c "from dotenv import load_dotenv; load_dotenv(); from groq import Groq; print(sorted(m.id for m in Groq().models.list().data))"
 ```
-Elige uno y cámbialo en `MODELO` dentro de `config.py`. Con modelos que no son de razonamiento, pon `RAZONAMIENTO = None`.
-
-## Estado
-- [x] Documentos de ejemplo y base vectorial
-- [x] Respuestas con LLM (Groq) y rechazo cuando no hay información
-- [x] Interfaz con Streamlit
-- [x] Evaluación con `tests/preguntas_prueba.csv` (resultados abajo)
-- [ ] Despliegue público
-
-## Evaluación
-_(Se rellena con los resultados de `python evaluar.py`.)_
+Cambia `MODELO` en `config.py`. Con modelos que no sean de razonamiento, pon `RAZONAMIENTO = None`.

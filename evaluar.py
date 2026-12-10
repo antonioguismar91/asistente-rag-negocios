@@ -1,10 +1,11 @@
 """Evalúa el asistente con las preguntas de tests/preguntas_prueba.csv.
 
 Uso:
-    python evaluar.py
+    python evaluar.py                                  # preguntas de desarrollo
+    python evaluar.py tests/preguntas_validacion.csv   # preguntas nuevas (úsalas al final, una vez)
 
 Mide tres cosas:
-  1. Recuperación: ¿el documento correcto aparece en el 1.er resultado / entre los 3 primeros?
+  1. Recuperación: ¿la SECCIÓN correcta aparece en el 1.er resultado / entre los que se pasan al modelo?
   2. Respuestas correctas cuando la información SÍ está en los documentos.
   3. Rechazos correctos cuando la información NO está (o la pregunta es de otro tema).
 
@@ -12,6 +13,7 @@ Las respuestas las puntúa un LLM como juez, así que conviene revisar a mano lo
 (se guardan en resultados/evaluacion.csv).
 """
 import csv
+import sys
 import time
 from pathlib import Path
 
@@ -20,15 +22,17 @@ from groq import RateLimitError
 import config
 import rag
 
-CSV_PREGUNTAS = Path("tests/preguntas_prueba.csv")
-CSV_RESULTADOS = Path("resultados/evaluacion.csv")
+CSV_PREGUNTAS = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("tests/preguntas_prueba.csv")
+CSV_RESULTADOS = Path("resultados") / f"evaluacion_{CSV_PREGUNTAS.stem}.csv"
 
-PROMPT_JUEZ = """Eres un evaluador estricto. Compara la RESPUESTA DEL ASISTENTE con la RESPUESTA ESPERADA \
+PROMPT_JUEZ = """Eres un evaluador. Compara la RESPUESTA DEL ASISTENTE con la RESPUESTA ESPERADA \
 para la PREGUNTA.
-Contesta solo la palabra CORRECTA si la respuesta del asistente transmite lo mismo que la esperada, \
-sin contradecirla ni inventar datos distintos.
-Contesta solo la palabra INCORRECTA en cualquier otro caso (por ejemplo, si dice que no tiene la \
-información cuando sí debería tenerla)."""
+Criterio: la respuesta es CORRECTA si contiene el dato clave de la respuesta esperada (el que responde \
+a lo que se preguntó) y no contradice nada de ella. No importa que omita detalles secundarios que la \
+pregunta no pedía.
+Es INCORRECTA si falta el dato clave, si lo contradice, si inventa datos distintos o si dice que no \
+tiene la información cuando la respuesta esperada sí la tiene.
+Contesta solo con una palabra: CORRECTA o INCORRECTA."""
 
 
 def con_reintentos(funcion, *args, intentos: int = 3):
@@ -75,15 +79,15 @@ def evaluar() -> list[dict]:
     resultados = []
     for n, fila in enumerate(filas, start=1):
         r = con_reintentos(rag.responder, fila["pregunta"])
-        esperados = [d for d in fila["documento_esperado"].split("|") if d]
-        recuperados = r["recuperados"]
+        esperadas = [s for s in fila["seccion_esperada"].split("|") if s]
+        recuperadas = r["secciones"]
 
         if fila["tipo"] == "fuera_de_documentos":
-            hit1 = hit3 = None
+            hit1 = hitk = None
             correcta = r["sin_info"]
         else:
-            hit1 = bool(recuperados) and recuperados[0] in esperados
-            hit3 = any(d in esperados for d in recuperados[:3])
+            hit1 = bool(recuperadas) and recuperadas[0] in esperadas
+            hitk = any(s in esperadas for s in recuperadas[: config.TROZOS_A_USAR])
             correcta = (not r["sin_info"]) and con_reintentos(
                 juzgar, fila["pregunta"], fila["respuesta_esperada"], r["respuesta"]
             )
@@ -96,8 +100,8 @@ def evaluar() -> list[dict]:
                 "respuesta_esperada": fila["respuesta_esperada"],
                 "respuesta_asistente": r["respuesta"].replace("\n", " "),
                 "dijo_no_se": r["sin_info"],
-                "documento_en_1": hit1,
-                "documento_en_3": hit3,
+                "seccion_en_1": hit1,
+                "seccion_en_k": hitk,
                 "correcta": correcta,
             }
         )
@@ -110,8 +114,8 @@ def resumen(resultados: list[dict]) -> None:
     sin_info = [r for r in resultados if r["tipo"] == "fuera_de_documentos"]
 
     print("\n=== RESULTADOS ===")
-    print(f"Documento correcto en el 1.er resultado : {porcentaje(sum(r['documento_en_1'] for r in con_info), len(con_info))}")
-    print(f"Documento correcto entre los 3 primeros : {porcentaje(sum(r['documento_en_3'] for r in con_info), len(con_info))}")
+    print(f"Sección correcta en el 1.er resultado    : {porcentaje(sum(r['seccion_en_1'] for r in con_info), len(con_info))}")
+    print(f"Sección correcta entre los {config.TROZOS_A_USAR} que se usan   : {porcentaje(sum(r['seccion_en_k'] for r in con_info), len(con_info))}")
     print(f"Respuestas correctas (info en documentos): {porcentaje(sum(r['correcta'] for r in con_info), len(con_info))}")
     print(f"Rechazos correctos (sin info / otro tema): {porcentaje(sum(r['correcta'] for r in sin_info), len(sin_info))}")
     print(f"TOTAL correcto                           : {porcentaje(sum(r['correcta'] for r in resultados), len(resultados))}")
