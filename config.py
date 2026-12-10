@@ -18,3 +18,13 @@ MODELO = "openai/gpt-oss-120b"
 # Con otros modelos (por ejemplo Llama) pon None.
 RAZONAMIENTO = "low"
 TROZOS_A_USAR = 5  # cuántos fragmentos se pasan al modelo como contexto
+
+# Preguntas de ejemplo que se muestran como botones al abrir la app.
+EJEMPLOS = [
+    "¿Abrís los sábados?",
+    "¿Cuánto cuesta un cambio de aceite?",
+    "¿Hacéis chapa y pintura?",
+]
+
+# Datos que se muestran en la barra lateral (en este demo son ficticios).
+TEXTO_CONTACTO = "📞 600 000 000  \n✉️ citas@autosur-demo.example"

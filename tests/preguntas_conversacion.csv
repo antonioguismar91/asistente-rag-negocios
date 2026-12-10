@@ -1,0 +1,7 @@
+pregunta_previa,pregunta,respuesta_esperada,tipo,seccion_esperada
+¿Cuánto cuesta un cambio de aceite?,¿Y cuánto tarda?,Aproximadamente una hora,en_documentos,Plazos habituales
+¿Tenéis coche de sustitución?,¿Y cuánto cuesta?,15 € al día,en_documentos,Vehículo de sustitución
+¿Hacéis chapa y pintura?,¿Y servicio de grúa?,No,en_documentos,Lo que no hacemos
+¿Cuánto dura la garantía?,¿Y si traigo yo las piezas?,La garantía cubre solo la mano de obra,en_documentos,¿Puedo traer mis propias piezas?
+¿Abrís los sábados?,¿Y por la tarde?,"No, los sábados solo de 9:00 a 13:00",en_documentos,Horarios
+¿Cuánto cuesta un cambio de aceite?,¿Y el del embrague?,NO SE: el precio del embrague no está en los documentos,fuera_de_documentos,

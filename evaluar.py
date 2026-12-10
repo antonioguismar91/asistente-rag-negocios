@@ -3,6 +3,7 @@
 Uso:
     python evaluar.py                                  # preguntas de desarrollo
     python evaluar.py tests/preguntas_validacion.csv   # preguntas nuevas (úsalas al final, una vez)
+    python evaluar.py tests/preguntas_conversacion.csv # preguntas de seguimiento (con memoria)
 
 Mide tres cosas:
   1. Recuperación: ¿la SECCIÓN correcta aparece en el 1.er resultado / entre los que se pasan al modelo?
@@ -78,7 +79,16 @@ def evaluar() -> list[dict]:
 
     resultados = []
     for n, fila in enumerate(filas, start=1):
-        r = con_reintentos(rag.responder, fila["pregunta"])
+        previa = fila.get("pregunta_previa") or ""
+        historial = None
+        if previa:  # pregunta de seguimiento: primero se hace la pregunta anterior de verdad
+            antes = con_reintentos(rag.responder, previa)
+            historial = [
+                {"role": "user", "content": previa},
+                {"role": "assistant", "content": antes["respuesta"]},
+            ]
+        r = con_reintentos(rag.responder, fila["pregunta"], historial)
+        texto_pregunta = f"(antes preguntó: {previa}) {fila['pregunta']}" if previa else fila["pregunta"]
         esperadas = [s for s in fila["seccion_esperada"].split("|") if s]
         recuperadas = r["secciones"]
 
@@ -89,12 +99,13 @@ def evaluar() -> list[dict]:
             hit1 = bool(recuperadas) and recuperadas[0] in esperadas
             hitk = any(s in esperadas for s in recuperadas[: config.TROZOS_A_USAR])
             correcta = (not r["sin_info"]) and con_reintentos(
-                juzgar, fila["pregunta"], fila["respuesta_esperada"], r["respuesta"]
+                juzgar, texto_pregunta, fila["respuesta_esperada"], r["respuesta"]
             )
 
         print(f"[{n}/{len(filas)}] {'OK ' if correcta else 'FALLO'} {fila['pregunta']}")
         resultados.append(
             {
+                "pregunta_previa": previa,
                 "pregunta": fila["pregunta"],
                 "tipo": fila["tipo"],
                 "respuesta_esperada": fila["respuesta_esperada"],
